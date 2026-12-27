@@ -21,6 +21,7 @@ dialog h3{margin:20px 0 6px;font-size:12px;color:var(--mute)}label{display:block
 #toast{position:fixed;bottom:16px;left:50%;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 20px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity 180ms var(--out),transform 180ms var(--out)}#toast.on{opacity:1;transform:none}
 a{color:light-dark(#0f62fe,#78a9ff)}a.btn{color:#fff}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.pay{grid-column:1/-1;font-weight:600}
 .reply{grid-column:1/-1;color:var(--ink);border-left:3px solid #f1c21b;padding-left:8px}
 </style></head><body>
 <header><strong>SeemaPaar · Orders</strong><button id="out" hidden>Log out</button></header>
@@ -38,6 +39,7 @@ a{color:light-dark(#0f62fe,#78a9ff)}a.btn{color:#fff}
 const API='https://iraizodwncvmbybowtvi.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlyYWl6b2R3bmN2bWJ5Ym93dHZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMTk4MjUsImV4cCI6MjEwNzY5NTgyNX0.G-8gwyVGosxp6efzIGkUuZM9d98hESDmgh5aIiX64UI';
 const $=id=>document.getElementById(id),S=['new','confirmed','bought','shipped','delivered','cancelled'];
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const PAY={sent:'Payment to check',received:'Payment received'};
 const rs=n=>'Rs '+Number(n).toLocaleString('en-IN'),amt=o=>o.final??o.total+o.delivery;
 let token=sessionStorage.getItem('t'),orders=[],filter='all',tt;
 const toast=t=>{const x=$('toast');x.textContent=t;x.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>x.classList.remove('on'),2500)};
@@ -50,7 +52,7 @@ function logout(){token=null;sessionStorage.removeItem('t');$('dlg').close();$('
 async function load(){try{
  if(!await api('/rest/v1/rpc/is_admin',{method:'POST',body:'{}'})){logout();$('msg').textContent='This account is not an admin.';return}
  $('login').hidden=true;$('app').hidden=$('out').hidden=false;
- const n=orders.length,seen=Object.fromEntries(orders.map(o=>[o.id,o.customer_at]));orders=await api('/rest/v1/orders?select=*&order=created_at.desc&limit=500');draw();if(n&&orders.length>n)toast('New order received');else if(orders.some(o=>o.id in seen&&o.customer_at!==seen[o.id]))toast('A customer replied')
+ const n=orders.length,seen=Object.fromEntries(orders.map(o=>[o.id,o.customer_at])),paid=Object.fromEntries(orders.map(o=>[o.id,o.payment]));orders=await api('/rest/v1/orders?select=*&order=created_at.desc&limit=500');draw();if(n&&orders.length>n)toast('New order received');else if(orders.some(o=>o.id in paid&&o.payment==='sent'&&paid[o.id]!=='sent'))toast('A customer says they paid');else if(orders.some(o=>o.id in seen&&o.customer_at!==seen[o.id]))toast('A customer replied')
 }catch(e){$('msg').textContent=e.message;toast(e.message)}}
 async function loadRates(){const r=await api('/rest/v1/rates?select=*&order=province');
  $('rates').replaceChildren(...r.map(x=>{const l=el('label',x.province),i=el('input');i.type='number';i.min=0;i.value=x.fee;i.onchange=()=>patch('/rest/v1/rates?province=eq.'+encodeURIComponent(x.province),{fee:+i.value}).then(()=>toast(x.province+' saved')).catch(e=>toast(e.message));l.append(i);return l}))}
@@ -58,7 +60,7 @@ const shown=()=>{const q=$('q').value.toLowerCase();return orders.filter(o=>(fil
 function draw(){const live=orders.filter(o=>o.status!=='cancelled');
  $('stats').replaceChildren(...[['New orders',orders.filter(o=>o.status==='new').length],['In progress',live.filter(o=>!['new','delivered'].includes(o.status)).length],['Delivered',live.filter(o=>o.status==='delivered').length],['Order value',rs(live.reduce((s,o)=>s+amt(o),0))]].map(([t,v])=>{const d=el('div',t,'stat');d.prepend(el('b',v));return d}));
  $('tabs').replaceChildren(...['all',...S].map(s=>{const b=el('button',`${s} (${s==='all'?orders.length:orders.filter(o=>o.status===s).length})`);b.setAttribute('aria-pressed',filter===s);b.onclick=()=>{filter=s;draw()};return b}));
- const rows=shown();$('list').replaceChildren(...(rows.length?rows.map(o=>{const b=el('button',null,'order');b.append(el('strong',o.name),el('span',o.status,'tag '+o.status),el('small',`SP-${o.order_no} · ${o.province} · ${new Date(o.created_at).toLocaleString('en-GB')}`),el('strong',rs(amt(o))));if(o.customer_msg)b.append(el('small',o.customer_msg,'reply'));b.onclick=()=>openOrder(o);return b}):[el('p','No orders here yet.')]))}
+ const rows=shown();$('list').replaceChildren(...(rows.length?rows.map(o=>{const b=el('button',null,'order');b.append(el('strong',o.name),el('span',o.status,'tag '+o.status),el('small',`SP-${o.order_no} · ${o.province} · ${new Date(o.created_at).toLocaleString('en-GB')}`),el('strong',rs(amt(o))));if(o.payment)b.append(el('small',PAY[o.payment],'pay'));if(o.customer_msg)b.append(el('small',o.customer_msg,'reply'));b.onclick=()=>openOrder(o);return b}):[el('p','No orders here yet.')]))}
 const TEMPLATES=[['Order received',o=>'We have received your order and are checking the prices.','new'],
  ['Price confirmed',(o,a)=>`Your order is confirmed. Final amount: ${rs(a)}.`,'confirmed'],
  ['Ask payment',(o,a)=>`Please pay ${rs(a)} so we can buy your items. Reply here for payment details.`,null],
@@ -76,6 +78,7 @@ function openOrder(o){const d=$('dlg'),close=el('button','Close');close.onclick=
  o.items.forEach(i=>{const p=el('p'),a=el('a',String(i.name));if(/^https?:\/\//i.test(i.url))a.href=i.url;a.target='_blank';a.rel='noopener';p.append(a,` · ${i.opt||''} · ₹${i.price} × ${i.qty}`);d.append(p)});
  d.append(el('p',`Items ${rs(o.total)} + parcel ${rs(o.delivery)} = ${rs(o.total+o.delivery)}`));
  const field=(t,n,v)=>{const l=el('label',t);n.value=v??'';l.append(n);d.append(l);return n};
+ const payBox=el('div');d.append(payBox);
  const sel=el('select');S.forEach(s=>sel.append(new Option(s,s)));field('Status',sel,o.status);
  const fin=el('input');fin.type='number';fin.min=0;field('Final amount (Rs)',fin,o.final);
  const note=el('textarea');note.maxLength=500;const chips=el('div',null,'chips');
@@ -87,6 +90,14 @@ function openOrder(o){const d=$('dlg'),close=el('button','Close');close.onclick=
  let armed=false;
  saveB.onclick=async()=>{if(sel.value==='cancelled'&&o.status!=='cancelled'&&!armed){armed=true;saveB.textContent='Tap again to cancel this order';setTimeout(()=>{armed=false;saveB.textContent='Save and update app'},4000);return}saveB.disabled=true;const body={status:sel.value,final:fin.value?+fin.value:null,note:note.value||null};
   try{await patch('/rest/v1/orders?id=eq.'+o.id+'&status=eq.'+o.status,body);Object.assign(o,body);draw();toast('Saved. Customer sees it within 15 seconds.')}catch(e){toast(e.message)}saveB.disabled=false};
+ const showPay=()=>{payBox.replaceChildren(el('h3','Payment'),el('p',PAY[o.payment]||'Not paid yet'));if(o.status==='cancelled')return;
+ const payBtn=(t,run)=>{const b=el('button',t);let sure;b.style.marginRight='8px';b.onclick=async()=>{if(!sure){b.textContent='Tap again: '+t;sure=setTimeout(()=>{sure=0;b.textContent=t},4000);return}
+   clearTimeout(sure);b.disabled=true;try{await run();draw();showPay()}catch(e){b.disabled=false;toast(e.message)}};payBox.append(b)};
+  const save=async body=>{await patch('/rest/v1/orders?id=eq.'+o.id+'&status=eq.'+o.status,body);Object.assign(o,body);sel.value=o.status;fin.value=o.final??'';note.value=o.note??'';link()};
+  if(o.payment!=='received')payBtn('Payment received',async()=>{const sum=fin.value?+fin.value:o.total+o.delivery;
+   await save({payment:'received',final:sum,status:o.status==='new'?'confirmed':o.status,note:`We received your payment of ${rs(sum)}. Thank you!`});toast('Marked as paid. Customer sees it within 15 seconds.')});
+  if(o.payment)payBtn('Not received',async()=>{await save({payment:null,note:'We could not find your payment. Please check and send the screenshot again.'});toast('Customer can pay again')})};
+ showPay();
  const acts=el('div',null,'acts');acts.append(saveB,wa);d.append(acts);
  const del=el('button','Delete order');del.style.cssText='background:#da1e28;width:100%;margin-top:24px';let sure;
  del.onclick=async()=>{if(!sure){del.textContent='Tap again to delete SP-'+o.order_no+' for good';sure=setTimeout(()=>{sure=0;del.textContent='Delete order'},4000);return}
@@ -95,7 +106,7 @@ function openOrder(o){const d=$('dlg'),close=el('button','Close');close.onclick=
  d.append(del);host(d);d.showModal()}
 $('dlg').onclose=()=>host(document.body);
 $('csv').onclick=()=>{const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return`"${s.replace(/"/g,'""')}"`};
- const rows=[['ID','Date','Name','Phone','Province','Address','Status','Amount'],...shown().map(o=>['SP-'+o.order_no,o.created_at,o.name,o.phone,o.province,o.address,o.status,amt(o)])];
+ const rows=[['ID','Date','Name','Phone','Province','Address','Status','Amount','Payment'],...shown().map(o=>['SP-'+o.order_no,o.created_at,o.name,o.phone,o.province,o.address,o.status,amt(o),PAY[o.payment]||''])];
  const a=el('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download='orders.csv';a.click()};
 let purge;const oldOnes=()=>orders.filter(o=>['delivered','cancelled'].includes(o.status)&&Date.now()-new Date(o.created_at)>30*864e5);
 $('purge').onclick=async()=>{const b=$('purge'),reset=()=>{purge=null;b.textContent='Delete old orders'};
