@@ -21,6 +21,7 @@ dialog h3{margin:20px 0 6px;font-size:12px;color:var(--mute)}label{display:block
 #toast{position:fixed;bottom:16px;left:50%;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 20px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity 180ms var(--out),transform 180ms var(--out)}#toast.on{opacity:1;transform:none}
 a{color:light-dark(#0f62fe,#78a9ff)}a.btn{color:#fff}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.reply{grid-column:1/-1;color:var(--ink);border-left:3px solid #f1c21b;padding-left:8px}
 </style></head><body>
 <header><strong>SeemaPaar · Orders</strong><button id="out" hidden>Log out</button></header>
 <main>
@@ -43,12 +44,12 @@ const toast=t=>{const x=$('toast');x.textContent=t;x.classList.add('on');clearTi
 const host=p=>p.append($('toast'));
 async function api(path,opt={}){const r=await fetch(API+path,{...opt,cache:'no-store',headers:{apikey:KEY,Authorization:'Bearer '+(token||KEY),'Content-Type':'application/json',...opt.headers}});
  if(r.status===401){logout();throw new Error('Please log in again')}const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(d?.msg||d?.error_description||d?.message||'Request failed');return d}
-const patch=(path,body)=>api(path,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(body)}).then(d=>{if(!d.length)throw new Error('Not saved: no permission')});
+const patch=(path,body)=>api(path,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(body)}).then(d=>{if(!d.length)throw new Error('Not saved. Close this, tap Refresh and try again.')});
 function logout(){token=null;sessionStorage.removeItem('t');$('dlg').close();$('app').hidden=$('out').hidden=true;$('login').hidden=false}
 async function load(){try{
  if(!await api('/rest/v1/rpc/is_admin',{method:'POST',body:'{}'})){logout();$('msg').textContent='This account is not an admin.';return}
  $('login').hidden=true;$('app').hidden=$('out').hidden=false;
- const n=orders.length;orders=await api('/rest/v1/orders?select=*&order=created_at.desc&limit=500');draw();if(n&&orders.length>n)toast('New order received')
+ const n=orders.length,seen=Object.fromEntries(orders.map(o=>[o.id,o.customer_at]));orders=await api('/rest/v1/orders?select=*&order=created_at.desc&limit=500');draw();if(n&&orders.length>n)toast('New order received');else if(orders.some(o=>o.id in seen&&o.customer_at!==seen[o.id]))toast('A customer replied')
 }catch(e){$('msg').textContent=e.message;toast(e.message)}}
 async function loadRates(){const r=await api('/rest/v1/rates?select=*&order=province');
  $('rates').replaceChildren(...r.map(x=>{const l=el('label',x.province),i=el('input');i.type='number';i.min=0;i.value=x.fee;i.onchange=()=>patch('/rest/v1/rates?province=eq.'+encodeURIComponent(x.province),{fee:+i.value}).then(()=>toast(x.province+' saved')).catch(e=>toast(e.message));l.append(i);return l}))}
@@ -56,7 +57,7 @@ const shown=()=>{const q=$('q').value.toLowerCase();return orders.filter(o=>(fil
 function draw(){const live=orders.filter(o=>o.status!=='cancelled');
  $('stats').replaceChildren(...[['New orders',orders.filter(o=>o.status==='new').length],['In progress',live.filter(o=>!['new','delivered'].includes(o.status)).length],['Delivered',live.filter(o=>o.status==='delivered').length],['Order value',rs(live.reduce((s,o)=>s+amt(o),0))]].map(([t,v])=>{const d=el('div',t,'stat');d.prepend(el('b',v));return d}));
  $('tabs').replaceChildren(...['all',...S].map(s=>{const b=el('button',`${s} (${s==='all'?orders.length:orders.filter(o=>o.status===s).length})`);b.setAttribute('aria-pressed',filter===s);b.onclick=()=>{filter=s;draw()};return b}));
- const rows=shown();$('list').replaceChildren(...(rows.length?rows.map(o=>{const b=el('button',null,'order');b.append(el('strong',o.name),el('span',o.status,'tag '+o.status),el('small',`${o.id.slice(0,8)} · ${o.province} · ${new Date(o.created_at).toLocaleString('en-GB')}`),el('strong',rs(amt(o))));b.onclick=()=>openOrder(o);return b}):[el('p','No orders here yet.')]))}
+ const rows=shown();$('list').replaceChildren(...(rows.length?rows.map(o=>{const b=el('button',null,'order');b.append(el('strong',o.name),el('span',o.status,'tag '+o.status),el('small',`${o.id.slice(0,8)} · ${o.province} · ${new Date(o.created_at).toLocaleString('en-GB')}`),el('strong',rs(amt(o))));if(o.customer_msg)b.append(el('small',o.customer_msg,'reply'));b.onclick=()=>openOrder(o);return b}):[el('p','No orders here yet.')]))}
 const TEMPLATES=[['Order received',o=>'We have received your order and are checking the prices.','new'],
  ['Price confirmed',(o,a)=>`Your order is confirmed. Final amount: ${rs(a)}.`,'confirmed'],
  ['Ask payment',(o,a)=>`Please pay ${rs(a)} so we can buy your items. Reply here for payment details.`,null],
@@ -70,6 +71,7 @@ const TEMPLATES=[['Order received',o=>'We have received your order and are check
 function openOrder(o){const d=$('dlg'),close=el('button','Close');close.onclick=()=>d.close();
  const tel=el('a',o.phone);tel.href='tel:'+o.phone;
  d.replaceChildren(close,el('h2',o.name),el('p',`Order ${o.id.slice(0,8)}`),tel,el('p',`${o.address}, ${o.province}`),el('h3','Items'));
+ if(o.customer_msg)d.children[4].after(el('p',`${o.customer_msg} · ${new Date(o.customer_at).toLocaleString('en-GB')}`,'reply'));
  o.items.forEach(i=>{const p=el('p'),a=el('a',String(i.name));if(/^https?:\/\//i.test(i.url))a.href=i.url;a.target='_blank';a.rel='noopener';p.append(a,` · ${i.opt||''} · ₹${i.price} × ${i.qty}`);d.append(p)});
  d.append(el('p',`Items ${rs(o.total)} + parcel ${rs(o.delivery)} = ${rs(o.total+o.delivery)}`));
  const field=(t,n,v)=>{const l=el('label',t);n.value=v??'';l.append(n);d.append(l);return n};
@@ -81,8 +83,9 @@ function openOrder(o){const d=$('dlg'),close=el('button','Close');close.onclick=
  const saveB=el('button','Save and update app'),wa=el('a','Send on WhatsApp','btn');wa.target='_blank';wa.rel='noopener';wa.style.background='#198038';
  const link=()=>{const n=o.phone.replace(/\D/g,'');wa.href=`https://wa.me/${n.length===10?'977'+n:n}?text=`+encodeURIComponent(`Hello ${o.name}, SeemaPaar order ${o.id.slice(0,8)}: ${note.value||'status '+sel.value}`)};
  sel.onchange=fin.oninput=note.oninput=link;link();
- saveB.onclick=async()=>{saveB.disabled=true;const body={status:sel.value,final:fin.value?+fin.value:null,note:note.value||null};
-  try{await patch('/rest/v1/orders?id=eq.'+o.id,body);Object.assign(o,body);draw();toast('Saved. Customer sees it within 15 seconds.')}catch(e){toast(e.message)}saveB.disabled=false};
+ let armed=false;
+ saveB.onclick=async()=>{if(sel.value==='cancelled'&&o.status!=='cancelled'&&!armed){armed=true;saveB.textContent='Tap again to cancel this order';setTimeout(()=>{armed=false;saveB.textContent='Save and update app'},4000);return}saveB.disabled=true;const body={status:sel.value,final:fin.value?+fin.value:null,note:note.value||null};
+  try{await patch('/rest/v1/orders?id=eq.'+o.id+'&status=eq.'+o.status,body);Object.assign(o,body);draw();toast('Saved. Customer sees it within 15 seconds.')}catch(e){toast(e.message)}saveB.disabled=false};
  const acts=el('div',null,'acts');acts.append(saveB,wa);d.append(acts);host(d);d.showModal()}
 $('dlg').onclose=()=>host(document.body);
 $('csv').onclick=()=>{const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return`"${s.replace(/"/g,'""')}"`};
