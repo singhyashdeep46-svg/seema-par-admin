@@ -1,65 +1,96 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>SeemaPaar Orders</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f4f4,#161616);--card:light-dark(#fff,#262626);--ink:light-dark(#161616,#f4f4f4);--mute:light-dark(#525252,#c6c6c6);--line:light-dark(#e0e0e0,#393939)}
-*{box-sizing:border-box;margin:0}body{font:14px/1.5 'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink)}
-header{background:#161616;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
-main{max-width:860px;margin:auto;padding:16px}
-input,select,textarea,button{font:inherit;min-height:44px;border:0;border-bottom:1px solid #8d8d8d;background:var(--card);color:var(--ink);padding:8px 16px}
-label{display:block;color:var(--mute);font-size:12px;margin-top:12px}label>*{display:block;width:100%;background:var(--bg);color:var(--ink)}
-button,.btn{background:#0f62fe;color:#fff;border:0;cursor:pointer;text-decoration:none;padding:12px 16px;display:inline-block;transition:transform 140ms cubic-bezier(.23,1,.32,1)}button:active{transform:scale(.97)}
-:focus-visible{outline:2px solid #0f62fe;outline-offset:-2px}
-.bar{display:flex;gap:1px;margin-bottom:16px}.bar input{flex:1;min-width:0}
-details{background:var(--card);border-bottom:1px solid var(--line)}summary{padding:14px 16px;cursor:pointer;display:flex;gap:12px;justify-content:space-between}
-.in{padding:0 16px 16px}.tag{border-radius:12px;padding:0 10px;background:var(--line);font-size:12px;white-space:nowrap}.new{background:#0f62fe;color:#fff}
-a{color:light-dark(#0f62fe,#78a9ff)}[hidden]{display:none!important}
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f4,#161616);--card:light-dark(#fff,#262626);--ink:light-dark(#161616,#f4f4f4);--mute:light-dark(#525252,#c6c6c6);--line:light-dark(#e0e0e0,#393939);--blue:#0f62fe;--out:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;margin:0}body{font:14px/1.45 'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink)}[hidden]{display:none!important}
+header{background:#161616;color:#fff;padding:0 0 0 16px;display:flex;justify-content:space-between;align-items:center;min-height:48px}
+input,select,textarea{font:inherit;width:100%;min-height:44px;border:0;border-bottom:1px solid #8d8d8d;background:var(--bg);color:var(--ink);padding:10px 14px}textarea{min-height:96px}
+button,.btn{font:inherit;min-height:44px;border:0;background:var(--blue);color:#fff;padding:12px 16px;cursor:pointer;text-decoration:none;display:inline-block;transition:transform 140ms var(--out)}button:active,.btn:active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+main{max-width:1100px;margin:auto;padding:16px}#login{max-width:360px;margin:48px auto;display:grid;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px}.stat{background:var(--card);padding:16px;color:var(--mute)}.stat b{display:block;font-size:28px;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+.tabs{display:flex;overflow-x:auto;margin:16px 0 0;border-bottom:1px solid var(--line)}.tabs button{background:none;color:var(--mute);border-bottom:2px solid transparent;text-transform:capitalize;white-space:nowrap}.tabs [aria-pressed=true]{color:var(--ink);border-color:var(--blue);font-weight:600}
+.bar{display:grid;grid-template-columns:1fr auto auto;gap:1px;margin:12px 0}
+.order{width:100%;display:grid;grid-template-columns:1fr auto;gap:4px 12px;text-align:left;background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}.order small{color:var(--mute)}.order:active{transform:scale(.99)}
+.tag{justify-self:end;border-radius:12px;padding:1px 10px;font-size:12px;background:var(--line);text-transform:capitalize}.new{background:var(--blue);color:#fff}.delivered{background:#198038;color:#fff}.cancelled{background:#da1e28;color:#fff}
+dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(480px,100%);border:0;padding:16px;background:var(--card);color:var(--ink);transform:translateX(100%);transition:transform 260ms cubic-bezier(.32,.72,0,1),display 260ms allow-discrete,overlay 260ms allow-discrete}
+dialog[open]{transform:none}@starting-style{dialog[open]{transform:translateX(100%)}}dialog::backdrop{background:#0008}
+dialog h3{margin:20px 0 6px;font-size:12px;color:var(--mute)}label{display:block;font-size:12px;color:var(--mute);margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border-radius:20px;min-height:32px;padding:4px 12px;background:var(--line);color:var(--ink)}
+.acts{display:flex;gap:1px;position:sticky;bottom:-16px;background:var(--card);padding:12px 0}.acts>*{flex:1;text-align:center}
+#toast{position:fixed;bottom:16px;left:50%;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 20px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity 180ms var(--out),transform 180ms var(--out)}#toast.on{opacity:1;transform:none}
+a{color:light-dark(#0f62fe,#78a9ff)}a.btn{color:#fff}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<header><strong>SeemaPaar Orders</strong><button id="out" hidden>Log out</button></header>
+<header><strong>SeemaPaar · Orders</strong><button id="out" hidden>Log out</button></header>
 <main>
-<form id="login"><label>Email<input id="em" type="email" required></label><label>Password<input id="pw" type="password" required></label><p id="msg" role="status"></p><button>Log in</button></form>
+<form id="login"><h2>Admin log in</h2><input id="em" type="email" placeholder="Email" aria-label="Email" required><input id="pw" type="password" placeholder="Password" aria-label="Password" required><p id="msg" role="status"></p><button>Log in</button></form>
 <div id="app" hidden>
-<div class="bar"><input id="q" placeholder="Search name or phone" aria-label="Search"><select id="fs" aria-label="Status"><option value="">All</option></select><button id="re">Refresh</button></div>
+<div class="stats" id="stats"></div><div class="tabs" id="tabs"></div>
+<div class="bar"><input id="q" placeholder="Search name, phone or order ID" aria-label="Search"><button id="re">Refresh</button><button id="csv">Export CSV</button></div>
 <div id="list"></div>
-<h2 style="margin:24px 0 8px">Parcel charges (Rs)</h2><div id="rates"></div>
+<details style="margin-top:24px"><summary>Parcel charges (Rs)</summary><div id="rates"></div></details>
 </div></main>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <script>
-const API='https://iraizodwncvmbybowtvi.supabase.co', KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlyYWl6b2R3bmN2bWJ5Ym93dHZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMTk4MjUsImV4cCI6MjEwNzY5NTgyNX0.G-8gwyVGosxp6efzIGkUuZM9d98hESDmgh5aIiX64UI';
-const $=id=>document.getElementById(id), S=['new','confirmed','bought','shipped','delivered','cancelled'];
+const API='https://iraizodwncvmbybowtvi.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlyYWl6b2R3bmN2bWJ5Ym93dHZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMTk4MjUsImV4cCI6MjEwNzY5NTgyNX0.G-8gwyVGosxp6efzIGkUuZM9d98hESDmgh5aIiX64UI';
+const $=id=>document.getElementById(id),S=['new','confirmed','bought','shipped','delivered','cancelled'];
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
-let token=sessionStorage.getItem('t'),orders=[];
-async function api(path,opt={}){const r=await fetch(API+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+(token||KEY),'Content-Type':'application/json',...opt.headers}});
+const rs=n=>'Rs '+Number(n).toLocaleString('en-IN'),amt=o=>o.final??o.total+o.delivery;
+let token=sessionStorage.getItem('t'),orders=[],filter='all',tt;
+const toast=t=>{const x=$('toast');x.textContent=t;x.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>x.classList.remove('on'),2500)};
+// inside the open drawer, or it would sit behind it
+const host=p=>p.append($('toast'));
+async function api(path,opt={}){const r=await fetch(API+path,{...opt,cache:'no-store',headers:{apikey:KEY,Authorization:'Bearer '+(token||KEY),'Content-Type':'application/json',...opt.headers}});
  if(r.status===401){logout();throw new Error('Please log in again')}const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(d?.msg||d?.error_description||d?.message||'Request failed');return d}
 const patch=(path,body)=>api(path,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(body)}).then(d=>{if(!d.length)throw new Error('Not saved: no permission')});
-function logout(){token=null;sessionStorage.removeItem('t');$('app').hidden=$('out').hidden=true;$('login').hidden=false}
-async function load(){
- try{if(!await api('/rest/v1/rpc/is_admin',{method:'POST',body:'{}'})){logout();$('msg').textContent='This account is not an admin yet.';return}
-  $('login').hidden=true;$('app').hidden=$('out').hidden=false;
-  orders=await api('/rest/v1/orders?select=*&order=created_at.desc&limit=200');draw();
-  const rates=await api('/rest/v1/rates?select=*&order=province');
-  $('rates').replaceChildren(...rates.map(x=>{const l=el('label',x.province),i=el('input');i.type='number';i.min=0;i.value=x.fee;
-   i.onchange=()=>patch('/rest/v1/rates?province=eq.'+encodeURIComponent(x.province),{fee:+i.value}).then(()=>l.firstChild.textContent=x.province+' (saved)').catch(e=>alert(e.message));l.append(i);return l}))
- }catch(e){$('msg').textContent=e.message}}
-function draw(){const q=$('q').value.toLowerCase(),st=$('fs').value;
- const rows=orders.filter(o=>(!st||o.status===st)&&(o.name+o.phone).toLowerCase().includes(q));
- $('list').replaceChildren(...(rows.length?rows.map(row):[el('p','No orders.')]))}
-function row(o){const d=el('details'),s=el('summary'),b=el('div',null,'in'),tag=el('span',o.status,'tag '+o.status);
- s.append(el('span',`${o.name} · Rs ${o.total+o.delivery} · ${new Date(o.created_at).toLocaleDateString('en-GB')}`),tag);
+function logout(){token=null;sessionStorage.removeItem('t');$('dlg').close();$('app').hidden=$('out').hidden=true;$('login').hidden=false}
+async function load(){try{
+ if(!await api('/rest/v1/rpc/is_admin',{method:'POST',body:'{}'})){logout();$('msg').textContent='This account is not an admin.';return}
+ $('login').hidden=true;$('app').hidden=$('out').hidden=false;
+ const n=orders.length;orders=await api('/rest/v1/orders?select=*&order=created_at.desc&limit=500');draw();if(n&&orders.length>n)toast('New order received')
+}catch(e){$('msg').textContent=e.message;toast(e.message)}}
+async function loadRates(){const r=await api('/rest/v1/rates?select=*&order=province');
+ $('rates').replaceChildren(...r.map(x=>{const l=el('label',x.province),i=el('input');i.type='number';i.min=0;i.value=x.fee;i.onchange=()=>patch('/rest/v1/rates?province=eq.'+encodeURIComponent(x.province),{fee:+i.value}).then(()=>toast(x.province+' saved')).catch(e=>toast(e.message));l.append(i);return l}))}
+const shown=()=>{const q=$('q').value.toLowerCase();return orders.filter(o=>(filter==='all'||o.status===filter)&&(o.name+o.phone+o.id).toLowerCase().includes(q))};
+function draw(){const live=orders.filter(o=>o.status!=='cancelled');
+ $('stats').replaceChildren(...[['New orders',orders.filter(o=>o.status==='new').length],['In progress',live.filter(o=>!['new','delivered'].includes(o.status)).length],['Delivered',live.filter(o=>o.status==='delivered').length],['Order value',rs(live.reduce((s,o)=>s+amt(o),0))]].map(([t,v])=>{const d=el('div',t,'stat');d.prepend(el('b',v));return d}));
+ $('tabs').replaceChildren(...['all',...S].map(s=>{const b=el('button',`${s} (${s==='all'?orders.length:orders.filter(o=>o.status===s).length})`);b.setAttribute('aria-pressed',filter===s);b.onclick=()=>{filter=s;draw()};return b}));
+ const rows=shown();$('list').replaceChildren(...(rows.length?rows.map(o=>{const b=el('button',null,'order');b.append(el('strong',o.name),el('span',o.status,'tag '+o.status),el('small',`${o.id.slice(0,8)} · ${o.province} · ${new Date(o.created_at).toLocaleString('en-GB')}`),el('strong',rs(amt(o))));b.onclick=()=>openOrder(o);return b}):[el('p','No orders here yet.')]))}
+const TEMPLATES=[['Order received',o=>'We have received your order and are checking the prices.','new'],
+ ['Price confirmed',(o,a)=>`Your order is confirmed. Final amount: ${rs(a)}.`,'confirmed'],
+ ['Ask payment',(o,a)=>`Please pay ${rs(a)} so we can buy your items. Reply here for payment details.`,null],
+ ['Bought',o=>'We have bought your items from India.','bought'],
+ ['On the way',o=>`Your parcel is on the way to ${o.province}.`,'shipped'],
+ ['Ready to collect',o=>'Your parcel has arrived. Please keep your phone on.',null],
+ ['Delivered',o=>'Your order is delivered. Thank you for shopping with us!','delivered'],
+ ['Price changed',(o,a)=>`The store price changed. New amount: ${rs(a)}. Should we continue?`,null],
+ ['Out of stock',o=>'Sorry, an item is out of stock. Would you like another option?',null],
+ ['Cancelled',o=>'Your order has been cancelled. Contact us if you have questions.','cancelled']];
+function openOrder(o){const d=$('dlg'),close=el('button','Close');close.onclick=()=>d.close();
  const tel=el('a',o.phone);tel.href='tel:'+o.phone;
- b.append(tel,el('p',`${o.address}, ${o.province}`),el('p',`Items Rs ${o.total} + parcel Rs ${o.delivery}`));
- o.items.forEach(i=>{const p=el('p'),a=el('a',String(i.name));if(/^https?:\/\//i.test(i.url))a.href=i.url;a.target='_blank';a.rel='noopener';p.append(a,` · ${i.opt||''} · ₹${i.price} × ${i.qty}`);b.append(p)});
- const field=(t,node,v)=>{const l=el('label',t);node.value=v??'';l.append(node);b.append(l);return node};
- const sel=el('select');S.forEach(x=>sel.append(el('option',x)));field('Status',sel,o.status);
+ d.replaceChildren(close,el('h2',o.name),el('p',`Order ${o.id.slice(0,8)}`),tel,el('p',`${o.address}, ${o.province}`),el('h3','Items'));
+ o.items.forEach(i=>{const p=el('p'),a=el('a',String(i.name));if(/^https?:\/\//i.test(i.url))a.href=i.url;a.target='_blank';a.rel='noopener';p.append(a,` · ${i.opt||''} · ₹${i.price} × ${i.qty}`);d.append(p)});
+ d.append(el('p',`Items ${rs(o.total)} + parcel ${rs(o.delivery)} = ${rs(o.total+o.delivery)}`));
+ const field=(t,n,v)=>{const l=el('label',t);n.value=v??'';l.append(n);d.append(l);return n};
+ const sel=el('select');S.forEach(s=>sel.append(new Option(s,s)));field('Status',sel,o.status);
  const fin=el('input');fin.type='number';fin.min=0;field('Final amount (Rs)',fin,o.final);
- const note=field('Message to customer',el('textarea'),o.note);note.maxLength=500;
- const save=el('button','Save'),wa=el('a','WhatsApp customer','btn');wa.target='_blank';wa.rel='noopener';wa.style.background='#198038';
- const link=()=>{const n=o.phone.replace(/\D/g,'');wa.href=`https://wa.me/${n.length===10?'977'+n:n}?text=`+encodeURIComponent(`Hello ${o.name}, your SeemaPaar order is ${sel.value}. Amount: Rs ${fin.value||o.total+o.delivery}. ${note.value}`)};
+ const note=el('textarea');note.maxLength=500;const chips=el('div',null,'chips');
+ TEMPLATES.forEach(([t,m,st])=>{const b=el('button',t);b.onclick=()=>{note.value=m(o,fin.value?+fin.value:o.total+o.delivery);if(st)sel.value=st;link()};chips.append(b)});
+ d.append(el('h3','Ready messages (tap one, then edit)'),chips);field('Message shown to customer',note,o.note);
+ const saveB=el('button','Save and update app'),wa=el('a','Send on WhatsApp','btn');wa.target='_blank';wa.rel='noopener';wa.style.background='#198038';
+ const link=()=>{const n=o.phone.replace(/\D/g,'');wa.href=`https://wa.me/${n.length===10?'977'+n:n}?text=`+encodeURIComponent(`Hello ${o.name}, SeemaPaar order ${o.id.slice(0,8)}: ${note.value||'status '+sel.value}`)};
  sel.onchange=fin.oninput=note.oninput=link;link();
- save.onclick=async()=>{const body={status:sel.value,final:fin.value?+fin.value:null,note:note.value||null};
-  try{await patch('/rest/v1/orders?id=eq.'+o.id,body);Object.assign(o,body);tag.textContent=o.status;tag.className='tag '+o.status;save.textContent='Saved'}catch(e){alert(e.message)}};
- const act=el('p');act.style.marginTop='12px';act.append(save,' ',wa);b.append(act);d.append(s,b);return d}
-S.forEach(x=>$('fs').append(el('option',x)));
-$('q').oninput=$('fs').onchange=draw;$('re').onclick=load;$('out').onclick=logout;
+ saveB.onclick=async()=>{saveB.disabled=true;const body={status:sel.value,final:fin.value?+fin.value:null,note:note.value||null};
+  try{await patch('/rest/v1/orders?id=eq.'+o.id,body);Object.assign(o,body);draw();toast('Saved. Customer sees it within 15 seconds.')}catch(e){toast(e.message)}saveB.disabled=false};
+ const acts=el('div',null,'acts');acts.append(saveB,wa);d.append(acts);host(d);d.showModal()}
+$('dlg').onclose=()=>host(document.body);
+$('csv').onclick=()=>{const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return`"${s.replace(/"/g,'""')}"`};
+ const rows=[['ID','Date','Name','Phone','Province','Address','Status','Amount'],...shown().map(o=>[o.id.slice(0,8),o.created_at,o.name,o.phone,o.province,o.address,o.status,amt(o)])];
+ const a=el('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download='orders.csv';a.click()};
+$('q').oninput=draw;$('re').onclick=load;$('out').onclick=logout;
 $('login').onsubmit=async e=>{e.preventDefault();$('msg').textContent='Please wait…';token=null;
- try{const d=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('em').value,password:$('pw').value})});token=d.access_token;sessionStorage.setItem('t',token);$('msg').textContent='';load()}catch(x){$('msg').textContent=x.message}};
-if(token)load();
+ try{const d=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('em').value,password:$('pw').value})});token=d.access_token;sessionStorage.setItem('t',token);$('msg').textContent='';await load();if(token)loadRates()}catch(x){$('msg').textContent=x.message}};
+if(token)load().then(()=>token&&loadRates());
+setInterval(()=>{if(token&&!document.hidden&&!$('dlg').open)load()},20000);
 </script></body></html>
