@@ -23,6 +23,28 @@ a{color:light-dark(#0f62fe,#78a9ff)}a.btn{color:#fff}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .pay{grid-column:1/-1;font-weight:600}
 .reply{grid-column:1/-1;color:var(--ink);border-left:3px solid #f1c21b;padding-left:8px}
+#nav{display:none}
+@media(max-width:899px){
+main{padding:12px 12px 120px}header{position:sticky;top:0;z-index:4}
+#nav{display:flex;position:fixed;z-index:5;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:520px;margin:auto;padding:6px;border:1px solid var(--line);border-radius:28px;background:color-mix(in srgb,var(--card) 84%,transparent);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 10px 30px #00000033}
+#nav[hidden]{display:none}
+#nav button{flex:1;z-index:1;background:none;color:var(--mute);border-radius:22px;padding:4px;min-height:56px;font-size:12px}
+#nav button[aria-current]{color:var(--blue);font-weight:600}#nav b{margin-left:4px;background:#da1e28;color:#fff;border-radius:9px;padding:0 6px}#nav b:empty{display:none}
+#pill{position:absolute;top:6px;left:6px;width:calc((100% - 12px)/4);height:56px;border-radius:22px;background:color-mix(in srgb,var(--blue) 16%,transparent);transition:transform 320ms cubic-bezier(.32,.72,0,1)}
+.stats{grid-template-columns:1fr 1fr;gap:8px}.stat{border-radius:16px;padding:14px}.stat b{font-size:22px}
+.tabs{gap:8px;border:0;scrollbar-width:none}.tabs button{border:0;border-radius:20px;background:var(--card);padding:8px 14px}.tabs [aria-pressed=true]{background:var(--blue);color:#fff}
+.bar{gap:8px;grid-template-columns:1fr auto auto}.bar input{grid-column:1/-1;border-radius:12px;background:var(--card)}.bar button{grid-row:2;border-radius:12px}.bar #re{grid-column:1/3}.bar #csv{grid-column:3}
+#purge{width:100%;border-radius:12px}.order{border:0;border-radius:16px;margin-bottom:8px;padding:14px}
+dialog{margin:auto 0 0;width:100%;max-width:100%;height:auto;max-height:92%;border-radius:24px 24px 0 0;transform:translateY(100%)}
+@starting-style{dialog[open]{transform:translateY(100%)}}dialog[open]{transform:none}
+dialog input,dialog select,dialog textarea,dialog .btn,dialog button{border-radius:12px}.acts{gap:8px}
+body[data-v=rates] :is(#stats,#tabs,.bar,#purge,#list){display:none}body[data-v=rates] #app details{margin-top:0!important}
+}
+#app details{background:var(--card);border-radius:16px;padding:14px}
+.anim #list>*,.anim #stats>*,.anim #rates>*{animation:rise 340ms cubic-bezier(.23,1,.32,1) backwards}
+.anim #list>:nth-child(2),.anim #stats>:nth-child(2){animation-delay:40ms}.anim #list>:nth-child(3),.anim #stats>:nth-child(3){animation-delay:80ms}.anim #list>:nth-child(n+4),.anim #stats>:nth-child(n+4){animation-delay:120ms}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <header><strong>SeemaPaar · Orders</strong><button id="out" hidden>Log out</button></header>
 <main>
@@ -117,4 +139,24 @@ $('login').onsubmit=async e=>{e.preventDefault();$('msg').textContent='Please wa
  try{const d=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('em').value,password:$('pw').value})});token=d.access_token;sessionStorage.setItem('t',token);$('msg').textContent='';await load();if(token)loadRates()}catch(x){$('msg').textContent=x.message}};
 if(token)load().then(()=>token&&loadRates());
 setInterval(()=>{if(token&&!document.hidden&&!$('dlg').open)load()},20000);
+
+{const nav=el('nav');nav.id='nav';nav.hidden=true;nav.setAttribute('aria-label','Main');const pill=el('i');pill.id='pill';nav.append(pill);
+const animate=()=>{const b=document.body;b.classList.remove('anim');void b.offsetWidth;b.classList.add('anim');setTimeout(()=>b.classList.remove('anim'),600)};
+let cur=0;
+const mark=n=>{cur=n;pill.style.transform=`translateX(${n*100}%)`;btns.slice(0,3).forEach((b,k)=>k===n?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))};
+const go=(n,v,f)=>{document.body.dataset.v=v;if(f){filter=f;draw()}$('app').querySelector('details').open=v==='rates';mark(n);animate();scrollTo({top:0})};
+const dark=()=>(document.documentElement.style.colorScheme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark';
+const btns=[['Orders',()=>go(0,'orders','all')],['New',()=>go(1,'orders','new')],['Charges',()=>go(2,'rates')],['Theme',()=>{const t=dark()?'light':'dark';document.documentElement.style.colorScheme=t;try{localStorage.setItem('atheme',t)}catch(e){}}]].map(([t,fn])=>{const b=el('button',t);b.onclick=()=>{navigator.vibrate?.(8);fn()};nav.append(b);return b});
+const badge=el('b');btns[1].append(badge);document.body.append(nav);
+try{const t=localStorage.getItem('atheme');if(t)document.documentElement.style.colorScheme=t}catch(e){}
+const sync=()=>{const was=nav.hidden;nav.hidden=$('app').hidden;if(was&&!nav.hidden)animate()};
+new MutationObserver(sync).observe($('app'),{attributeFilter:['hidden']});sync();
+new MutationObserver(()=>badge.textContent=orders.filter(o=>o.status==='new').length||'').observe($('list'),{childList:true});
+$('tabs').addEventListener('click',()=>{mark(filter==='new'?1:0);animate()});
+addEventListener('offline',()=>toast('You’re offline'));addEventListener('online',()=>{toast('Back online');if(token)load()});
+mark(0);}
+
+{const base=openOrder;openOrder=o=>{base(o);const box=el('div');$('dlg').querySelector('.acts').before(box);
+ api('/rest/v1/payments?select=img&order_id=eq.'+o.id).then(r=>{if(!r[0]?.img.startsWith('data:image/jpeg;base64,'))return;
+  const i=el('img');i.src=r[0].img;i.alt='Payment screenshot';i.style.cssText='width:100%;border-radius:12px';box.append(el('h3','Payment screenshot'),i)}).catch(e=>toast(e.message))}}
 </script></body></html>
